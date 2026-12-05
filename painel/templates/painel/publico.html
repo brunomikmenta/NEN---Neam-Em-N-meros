@@ -1,0 +1,17 @@
+{% extends "painel/base.html" %}{% load static %}
+{% block conteudo %}
+<section class="capa">
+  <div class="capa-fundo" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="capa-texto">
+    <p class="capa-sobre">Núcleo de Estudos e Ação sobre a Juventude · PUC-Rio</p>
+    <h1>NEAM em <em>Números</em></h1>
+    <p class="capa-lead">Quantos jovens o NEAM alcança, de onde eles vêm, o que estudam e para onde vão. Dados reais, sempre atualizados.</p>
+    <a class="capa-seta" href="#numeros">Role para explorar <span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+<nav id="nav-secoes" class="nav-secoes" aria-label="Seções"></nav>
+<div id="secoes" class="secoes"></div>
+<noscript><p class="aviso">Ative o JavaScript para ver os gráficos.</p></noscript>
+{{ secoes|json_script:"dados-secoes" }}
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'painel/js/painel.js' %}?v={{ versao_estaticos }}"></script>{% endblock %}

@@ -1,0 +1,39 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relatório NEAM em Números · {% if ano %}{{ ano }}{% else %}todos os anos{% endif %}</title>
+  <link rel="stylesheet" href="{% static 'painel/css/site.css' %}?v={{ versao_estaticos }}">
+</head>
+<body class="pagina-relatorio">
+  <div class="rel-barra">
+    <a href="{% url 'painel:equipe' %}">← Voltar ao painel</a>
+    <form method="get" action="{% url 'painel:relatorio' %}">
+      <label>Período
+        <select name="ano" onchange="this.form.submit()">
+          <option value="todos" {% if not ano %}selected{% endif %}>Todos os anos</option>
+          {% for a in anos reversed %}<option value="{{ a }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+      </label>
+    </form>
+    <button id="imprimir" class="botao botao-laranja" type="button">Imprimir / salvar PDF</button>
+  </div>
+  <article class="rel">
+    <header class="rel-capa">
+      <p class="capa-sobre">Núcleo de Estudos e Ação sobre a Juventude · PUC-Rio</p>
+      <h1>Relatório NEAM em Números</h1>
+      <p class="rel-periodo">{% if ano %}Ano de {{ ano }}{% else %}Todos os anos até {{ gerado_em|date:"d/m/Y" }}{% endif %}</p>
+      <dl class="rel-meta">
+        <dt>Edições no período</dt><dd>{% for e in edicoes %}{{ e.rotulo }}{% if not forloop.last %}, {% endif %}{% empty %}nenhuma{% endfor %}</dd>
+        <dt>Gerado em</dt><dd>{{ gerado_em|date:"d/m/Y \à\s H:i" }} por {{ usuario.get_full_name|default:usuario.username }}</dd>
+        <dt>Uso</dt><dd>Documento interno da equipe do NEAM. Contém apenas dados agregados.</dd>
+      </dl>
+      <nav class="rel-indice"><h2>Sumário</h2><ol id="indice"></ol></nav>
+    </header>
+    <div id="secoes"></div>
+  </article>
+  {{ secoes|json_script:"dados-secoes" }}
+  <script type="module" src="{% static 'painel/js/relatorio.js' %}?v={{ versao_estaticos }}"></script>
+</body>
+</html>

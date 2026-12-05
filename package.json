@@ -1,0 +1,12 @@
+{
+  "name": "nen-neam-em-numeros",
+  "private": true,
+  "description": "Front-end (TypeScript) do painel NEN - NEAM em Números",
+  "scripts": {
+    "build": "tsc -p frontend",
+    "watch": "tsc -p frontend --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
+}

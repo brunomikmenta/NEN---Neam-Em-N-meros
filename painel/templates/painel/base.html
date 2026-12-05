@@ -1,0 +1,43 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}NEAM em Números{% endblock %}</title>
+  <meta name="description" content="Painel de indicadores do NEAM — Núcleo de Estudos e Ação sobre a Juventude, PUC-Rio.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23065b89'/%3E%3Crect x='7' y='17' width='4' height='8' rx='1' fill='%23fff'/%3E%3Crect x='14' y='11' width='4' height='14' rx='1' fill='%23fff'/%3E%3Crect x='21' y='6' width='4' height='19' rx='1' fill='%23f39200'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'painel/css/site.css' %}?v={{ versao_estaticos }}">
+  {% block cabeca %}{% endblock %}
+</head>
+<body class="{% block corpo_classe %}{% endblock %}">
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <div id="progresso" aria-hidden="true"></div>
+  <header class="topo">
+    <a class="marca" href="{% url 'painel:publico' %}" aria-label="NEAM em Números — início">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><rect x="7" y="17" width="4" height="8" rx="1" fill="#fff"/><rect x="14" y="11" width="4" height="14" rx="1" fill="#fff"/><rect x="21" y="6" width="4" height="19" rx="1" fill="#f39200"/></svg>
+      <span><b>NEAM</b> em Números</span>
+    </a>
+    <nav class="topo-nav" aria-label="Principal">
+      {% block nav %}{% endblock %}
+      {% if user.is_authenticated and user.is_staff %}
+        <a class="botao botao-claro" href="{% url 'painel:equipe' %}">Área da equipe</a>
+      {% endif %}
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'painel:sair' %}">{% csrf_token %}<button class="link-sair" type="submit">Sair</button></form>
+      {% endif %}
+    </nav>
+  </header>
+  <main id="conteudo">{% block conteudo %}{% endblock %}</main>
+  <footer class="rodape">
+    <div>
+      <b>NEAM — Núcleo de Estudos e Ação sobre a Juventude</b> · PUC-Rio<br>
+      <span>Dados agregados e anônimos, calculados do sistema de inscrições e do cadastro do NEAM{% if atualizado %} · atualizado em {{ atualizado|date:"d/m/Y H:i" }}{% endif %}.</span>
+    </div>
+    <div class="rodape-links">
+      <a href="https://www.neam.puc-rio.br/" rel="noopener">neam.puc-rio.br</a>
+      {% if not user.is_authenticated %}<a href="{% url 'painel:entrar' %}">Entrar (apenas equipe NEAM)</a>{% endif %}
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
