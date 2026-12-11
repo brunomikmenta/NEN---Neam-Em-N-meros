@@ -8,6 +8,7 @@ function bloco(s: Secao, dados: unknown, subtitulo?: string): HTMLElement {
   const b = document.createElement("div");
   b.className = "rel-bloco";
   if (subtitulo) {
+    b.classList.add("rel-edicao");  // cartão próprio para cada edição
     const h = document.createElement("h3");
     h.textContent = subtitulo;
     b.append(h);

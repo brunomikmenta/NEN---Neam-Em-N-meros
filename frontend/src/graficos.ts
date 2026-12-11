@@ -16,11 +16,12 @@ const RAMPA = ["#e6f0f6", "#bcd6e6", "#8bb8d3", "#5797bd", "#2a78a6", "#065b89",
 
 const nf = new Intl.NumberFormat("pt-BR");
 const nf1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nfPct = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });  // 12% ou 0,6%
 
 export function fmt(v: number | null | undefined, formato: Formato = "inteiro"): string {
   if (v === null || v === undefined) return "—";
   if (formato === "decimal") return nf1.format(v);
-  if (formato === "porcentagem") return `${nf.format(v)}%`;
+  if (formato === "porcentagem") return `${nfPct.format(v)}%`;
   return nf.format(v);
 }
 

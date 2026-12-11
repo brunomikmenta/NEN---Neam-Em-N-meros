@@ -27,7 +27,6 @@
       <dl class="rel-meta">
         <dt>Edições no período</dt><dd>{% for e in edicoes %}{{ e.rotulo }}{% if not forloop.last %}, {% endif %}{% empty %}nenhuma{% endfor %}</dd>
         <dt>Gerado em</dt><dd>{{ gerado_em|date:"d/m/Y \à\s H:i" }} por {{ usuario.get_full_name|default:usuario.username }}</dd>
-        <dt>Uso</dt><dd>Documento interno da equipe do NEAM. Contém apenas dados agregados.</dd>
       </dl>
       <nav class="rel-indice"><h2>Sumário</h2><ol id="indice"></ol></nav>
     </header>

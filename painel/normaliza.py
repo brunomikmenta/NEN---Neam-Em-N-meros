@@ -154,14 +154,15 @@ _REGRAS_CURSO: list[tuple[str, str]] = [
     (r"informatica|ferramentas digitais", "Informática e ferramentas digitais"),
     (r"excel", "Excel intermediário"),
     (r"ingles", "Conversação em inglês"),
-    (r"cidadania", "Ética, Cidadania e Empreendedorismo"),
+    (r"cidadania", "Cidadania e empreendedorismo"),
     (r"edicao de video", "Edição de vídeo"),
     (r"programacao", "Programação"),
     (r"audiovisual", "Audiovisual"),
-    (r"serigrafia|sublimacao|impressoes graficas", "Serigrafia e estamparia"),
+    (r"serigrafia|sublimacao|impressoes graficas", "Estamparia e impressão gráfica"),
     (r"eventos", "Produção de eventos"),
     (r"redes sociais|midias digitais|conteudo", "Conteúdo para redes sociais"),
-    (r"impressao 3d|design sustentavel", "Design sustentável e impressão 3D"),
+    (r"impressao 3d", "Reuso de materiais e impressão 3D"),
+    (r"design sustentavel", "Design sustentável e produção criativa"),
     (r"escalas de cor", "Design: escalas de cor"),
     (r"praticas administrativas", "Práticas administrativas"),
     (r"texto profissional", "Texto profissional"),
@@ -237,6 +238,17 @@ _REGRAS_PROFISSAO: list[tuple[str, str]] = [
 
 def profissao(texto: str | None) -> str:
     return _primeira_regra(chave(texto), _REGRAS_PROFISSAO) or "Outras"
+
+
+# --------------------------------------------------------------------------- cor/raça/etnia
+NAO_DECLARADA = "Não declarada"
+_REGRAS_ETNIA = [(r"branca", "Branca"), (r"parda", "Parda"), (r"preta", "Preta"),
+                 (r"amarela", "Amarela"), (r"indigena", "Indígena")]
+
+
+def etnia(texto: str | None) -> str:
+    """'Cor Parda' -> 'Parda'; vazio ou 'Não declarada' -> NAO_DECLARADA."""
+    return _primeira_regra(chave(texto), _REGRAS_ETNIA) or NAO_DECLARADA
 
 
 # --------------------------------------------------------------------------- jornada

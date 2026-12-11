@@ -283,6 +283,12 @@ button, input, select { font: inherit; }
 .rel-bloco { break-inside: avoid; margin-top: 12px; }
 .rel-bloco details { margin-top: 10px; font-size: .9rem; overflow-x: auto; }
 .rel-bloco summary { cursor: pointer; color: var(--azul); font-weight: 700; }
+/* gráficos por edição: cada edição num cartão próprio, com faixa lateral e rótulo destacado */
+.rel-edicao { margin-top: 22px; padding: 0 18px 16px; border: 1px solid var(--linha); border-left: 5px solid var(--laranja);
+  border-radius: 10px; background: #fff; }
+.rel-secao .rel-edicao h3 { margin: 0 -18px 14px -18px; padding: 8px 18px; background: var(--azul-escuro); color: #fff;
+  border-radius: 0 9px 0 0; font-size: 1rem; letter-spacing: .02em;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pagina-relatorio .marca, .pagina-relatorio .fluxo, .pagina-relatorio .linha, .pagina-relatorio .ponto, .pagina-relatorio .kpi, .pagina-relatorio .marco { transition: none !important; }
 .pagina-relatorio .kpi { box-shadow: none; border: 1px solid var(--linha); border-top-width: 4px; }
 

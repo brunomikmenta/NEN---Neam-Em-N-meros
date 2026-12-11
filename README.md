@@ -90,9 +90,12 @@ site; os detalhes ficam aqui.
 - **Candidatos por vaga**: inscritos da edição ÷ soma das vagas das turmas.
 - **Cursos oferecidos**: todos os nomes de curso que já tiveram turma, em ordem alfabética. Grafias
   diferentes do mesmo curso entre edições foram unificadas.
-- **Cursos mais procurados**: quantas vezes cada curso foi marcado como preferência na inscrição
-  (qualquer opção), somando as edições.
-- **Idade e sexo dos jovens inscritos**: idade na data da inscrição; cada jovem conta uma vez.
+- **Categorias de cursos mais procurados**: quantas vezes um curso de cada categoria foi marcado como
+  preferência na inscrição (qualquer opção), somando as edições. Cursos parecidos de edições diferentes
+  formam uma categoria (regras em `normaliza._REGRAS_CURSO`); por exemplo, *Estamparia e impressão gráfica*
+  junta as oficinas de serigrafia, sublimação e impressões gráficas.
+- **Funil de cada edição**: da inscrição à matrícula, por edição (ver a área da equipe).
+- **Idade e sexo dos jovens inscritos** e **Diversidade no NEAM** (ver a área da equipe).
 - **De onde vêm os jovens**: jovens por bairro de residência, cada um contado uma vez (no bairro da
   primeira inscrição). Na página pública só aparecem bairros com 5 ou mais jovens; os demais são somados
   em "Outros bairros". A bolha fica no centro aproximado do bairro, não no endereço. O mapa abre
@@ -128,16 +131,21 @@ site; os detalhes ficam aqui.
 ### Área da equipe (além das seções acima)
 
 - **Funil de cada edição**: da inscrição à matrícula; cancelamentos saem na etapa em que aconteceram.
+  *Sorteadas* = receberam posição no sorteio (status 2, 3 ou 4); *Liberadas* = chamadas para a vaga (status 3 ou 4).
+- **Idade e sexo dos jovens inscritos**: idade na data da inscrição; cada jovem conta uma vez.
+- **Diversidade no NEAM**: % de jovens por cor/raça/etnia (`cor_raca_etnia` do cadastro, categorias do IBGE,
+  `normaliza.etnia`). Cada jovem conta uma vez; vale a declaração se houver uma em qualquer inscrição do recorte.
+  "Não declarada" fica por último. Grupos com menos de `NEN_MINIMO_GRUPO` jovens vão para "Outras"; se "Outras"
+  ainda ficar pequeno, o menor grupo visível entra nele também, para não dar para deduzir qual é.
 - **Procura × vagas × matrículas por curso** e **Candidatos por vaga, por curso**: por turma, na edição
   escolhida.
 - **Taxa de ocupação das turmas**: matrículas ÷ vagas. Acima de 100% = mais alunos que vagas previstas.
 - **Quem escolhe um curso também escolhe…**: jovens que marcaram os dois cursos entre as preferências.
 - **Os alunos estudaram o curso que queriam?**: matrículas segundo a opção (1ª, 2ª…) marcada na inscrição.
-- **Inscrições por dia** e **Quando as famílias fazem a inscrição**: a partir do registro de atividades
-  (desde mar/2022).
+- **Quando as famílias fazem a inscrição**: a partir do registro de atividades (desde mar/2022).
 - **Vagas reservadas × vagas abertas**: soma das vagas das turmas de cada edição.
-- **Ocupação declarada pelos responsáveis**: texto livre agrupado por semelhança. Muitas contas foram
-  criadas pelo próprio jovem, por isso "Estudante" aparece no topo.
+- **Ocupação declarada**: profissão informada pelo responsável dono da conta (cada responsável conta uma
+  vez), em texto livre agrupado por semelhança. Textos que nenhuma regra reconhece vão para "Outras".
 - **Onde as aulas acontecem**: número de turmas por local.
 - **Alunos, aprendizes e voluntários ao longo do tempo**: pessoas ativas em algum momento do ano (entre
   ingresso e desligamento). Registros sem data de ingresso válida ficam de fora.

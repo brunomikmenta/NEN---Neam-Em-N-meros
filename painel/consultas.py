@@ -27,6 +27,7 @@ ANO_MINIMO_NEAM = 2015  # datas de ingresso anteriores são placeholders (1111-1
 LOG_LOGIN, LOG_INSCRICAO, LOG_CERTIFICADO = 1, 48, 73
 LOG_CERTIFICADOS_NEAM = (88, 89, 90)
 DIAS_SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+_ASPAS = re.compile(r"[\"'`]")  # tira aspas dos nomes de eventos
 
 
 def _sql(sql: str, params=()) -> list[dict]:
@@ -127,7 +128,7 @@ def _carregar() -> Base:
                 "vagas": c["vt"], "reservadas": c["vr"], "ini": c["data_ini"], "fim": c["data_fim"],
             }
 
-    for r in _sql("""select i.inscrito_id, i.status, n.fk_evento_id ev, d.pessoa_id, d.dependente_sexo sexo,
+    for r in _sql("""select i.inscrito_id, i.status, n.fk_evento_id ev, d.pessoa_id, d.dependente_sexo sexo, d.cor_raca_etnia etnia,
                             d.dependente_data_nascimento nasc, d.endereco_bairro bairro, d.documento_numero doc,
                             d.nome, r.pessoa_id resp_id, r.responsavel_profissao prof
                      from subscription_inscrito i
@@ -140,6 +141,7 @@ def _carregar() -> Base:
         b.inscritos.append({
             "id": r["inscrito_id"], "edicao": r["ev"], "status": r["status"], "pessoa": r["pessoa_id"],
             "sexo": {"F": "F", "M": "M"}.get((r["sexo"] or "").upper(), "O"),
+            "etnia": nz.etnia(r["etnia"]),
             "idade": _idade(r["nasc"], ed["ini"]), "bairro": nz.bairro(r["bairro"], oficiais),
             "doc": _digitos(r["doc"]), "chave_nome": (nz.chave(r["nome"]), r["nasc"]),
             "resp": r["resp_id"], "profissao": nz.profissao(r["prof"]),
@@ -282,7 +284,7 @@ class Estatisticas:
         cursos_unicos = {c["nome"] for c in self.cursos.values()}
         itens = [
             {"rotulo": "jovens se inscreveram no Ciclo Básico", "valor": len(jovens),
-             "detalhe": f"{len(self.inscritos):,} inscrições em {len(self.edicoes)} edições".replace(",", ".")},
+             "detalhe": f"{len(self.inscritos):,} inscrições em {len(self.edicoes)} {'edição' if len(self.edicoes) == 1 else 'edições'}".replace(",", ".")},
             {"rotulo": "jovens estudaram no Ciclo Básico", "valor": len({jovem_de.get(a["pessoa"], a["pessoa"]) for a in self.alunos}),
              "detalhe": f"inscritos que foram selecionados e viraram alunos; {len(self.matriculas):,} matrículas "
                         "em cursos".replace(",", ".")},
@@ -326,7 +328,7 @@ class Estatisticas:
                        "series": [{"nome": "Candidatos por vaga",
                                    "valores": [round(v["inscritos"] / v["vagas"], 1) if v["vagas"] else 0 for v in pe.values()]}],
                        "formato": "decimal"},
-                      "Jovens inscritos divididos pelo total de vagas de cada edição.")
+                      "Jovens inscritos divididos pelo total de vagas de cada edição.", tabela=False)
 
     def vagas_reservadas(self) -> dict:
         pe = self.por_edicao()
@@ -334,7 +336,7 @@ class Estatisticas:
                       {"categorias": [v["rotulo"] for v in pe.values()], "empilhado": True,
                        "series": [{"nome": "Vagas abertas", "valores": [v["vagas"] - v["reservadas"] for v in pe.values()]},
                                   {"nome": "Vagas reservadas", "valores": [v["reservadas"] for v in pe.values()]}]},
-                      "Soma das vagas das turmas de cada edição.")
+                      "Soma das vagas das turmas de cada edição.", tabela=False)
 
     def linha_do_tempo(self) -> dict:
         itens = []
@@ -358,10 +360,10 @@ class Estatisticas:
     def ranking_cursos(self, top: int = 12) -> dict:
         interesse = Counter(self.cursos[p["curso"]]["nome"] for p in self.prefs)
         itens = interesse.most_common(top)
-        return _secao("ranking-cursos", "Cursos mais procurados", "barras",
+        return _secao("ranking-cursos", "Categorias de cursos mais procurados", "barras",
                       {"categorias": [n for n, _ in itens], "series": [{"nome": "Jovens interessados", "valores": [v for _, v in itens]}]},
-                      "Número de vezes que cada curso foi escolhido como preferência, somando todas as edições.",
-                      "Cursos com nomes ligeiramente diferentes entre edições foram agrupados.")
+                      "Número de vezes que um curso de cada categoria foi escolhido como preferência, somando todas as edições.",
+                      "Cursos parecidos de edições diferentes foram agrupados na mesma categoria.", tabela=False)
 
     def _cursos_da_edicao(self, ed_id: int) -> list[dict]:
         interesse = Counter(p["curso"] for p in self.prefs)
@@ -385,7 +387,7 @@ class Estatisticas:
                                {"nome": "Vagas", "valores": [l["vagas"] for l in ls]},
                                {"nome": "Matrículas", "valores": [l["matriculas"] for l in ls]}]}
         return _secao("procura-curso", "Procura × vagas × matrículas por curso", "barras", None,
-                      "Por turma, na edição escolhida.", variantes=self._variantes(dados))
+                      "Por turma, na edição escolhida.", variantes=self._variantes(dados), tabela=False)
 
     def candidatos_vaga_curso(self) -> dict:
         def dados(ed):
@@ -394,7 +396,7 @@ class Estatisticas:
                     "series": [{"nome": "Candidatos por vaga",
                                 "valores": [round(l["interesse"] / l["vagas"], 1) if l["vagas"] else 0 for l in ls]}]}
         return _secao("candidatos-curso", "Candidatos por vaga, por curso", "barras", None,
-                      "Jovens que escolheram o curso (qualquer opção) ÷ vagas.", variantes=self._variantes(dados))
+                      "Jovens que escolheram o curso (qualquer opção) ÷ vagas.", variantes=self._variantes(dados), tabela=False)
 
     def ocupacao(self) -> dict:
         def dados(ed):
@@ -404,7 +406,7 @@ class Estatisticas:
                     "series": [{"nome": "Ocupação", "valores": [round(100 * l["matriculas"] / l["vagas"]) for l in ls]}]}
         return _secao("ocupacao", "Taxa de ocupação das turmas", "barras", None,
                       "Matrículas ÷ vagas. Acima de 100% = turma com mais alunos que vagas previstas.",
-                      variantes=self._variantes(dados))
+                      variantes=self._variantes(dados), tabela=False)
 
     def coprocura(self) -> dict:
         def dados(ed):
@@ -445,14 +447,14 @@ class Estatisticas:
                       {"categorias": [e["rotulo"] for e in self.edicoes], "empilhado": True, "formato": "porcentagem",
                        "series": [{"nome": r, "valores": [round(100 * cont[e["id"]][r] / max(1, sum(cont[e["id"]].values())))
                                                           for e in self.edicoes]} for r in rotulos]},
-                      "Matrículas segundo a preferência que o jovem marcou na inscrição (% por edição).")
+                      "Matrículas segundo a preferência que o jovem marcou na inscrição (% por edição).", tabela=False)
 
     def cursos_por_local(self) -> dict:
         cont = Counter(c["local"] for c in self.cursos.values())
         itens = cont.most_common()
         return _secao("locais", "Onde as aulas acontecem", "barras",
                       {"categorias": [n for n, _ in itens], "series": [{"nome": "Turmas", "valores": [v for _, v in itens]}]},
-                      "Número de turmas por local, somando as edições.")
+                      "Número de turmas por local, somando as edições.", tabela=False)
 
     # ------------------------------------------------------------------ 6: funil
     def funil(self) -> dict:
@@ -468,26 +470,11 @@ class Estatisticas:
             ]}
         return _secao("funil", "Funil de cada edição", "funil", None,
                       "Da inscrição à matrícula. Cancelamentos saem do funil na etapa em que aconteceram.",
-                      variantes=self._variantes(dados))
+                      variantes=self._variantes(dados), tabela=False)
 
     # ------------------------------------------------------------------ 14 / 15 / 52: atividade no sistema
     def _logs_insc(self) -> list[dt.datetime]:
         return [l["t"] for l in self.b.logs_inscricao if self.ano is None or l["t"].year == self.ano]
-
-    def inscricoes_por_dia(self) -> dict:
-        logs = self._logs_insc()
-
-        def dados(ed_id):
-            e = next(x for x in self.edicoes if x["id"] == ed_id)
-            ini, fim = e["ini"] - dt.timedelta(days=1), max(e["fim"], e["ini"]) + dt.timedelta(days=5)
-            cont = Counter(t.date() for t in logs if ini <= t.date() <= fim)
-            dias = [ini + dt.timedelta(days=k) for k in range((fim - ini).days + 1)]
-            return {"categorias": [d.strftime("%d/%m") for d in dias],
-                    "series": [{"nome": "Inscrições criadas", "valores": [cont[d] for d in dias]}]}
-        return _secao("inscricoes-dia", "Inscrições por dia", "colunas", None,
-                      "Inscrições criadas no sistema em torno do período de inscrição (registro de atividades).",
-                      "O registro de atividades começou em março de 2022.",
-                      variantes={e["rotulo"]: dados(e["id"]) for e in reversed(self.edicoes) if e["ini"].year >= 2022})
 
     def horario_inscricoes(self) -> dict:
         cont = Counter((t.weekday(), t.hour) for t in self._logs_insc())
@@ -495,7 +482,7 @@ class Estatisticas:
         return _secao("horario", "Quando as famílias fazem a inscrição", "heatmap",
                       {"linhas": DIAS_SEMANA, "colunas": [f"{h}h" for h in horas],
                        "valores": [[cont[(d, h)] for h in horas] for d in range(7)]},
-                      "Inscrições criadas por dia da semana e hora do dia.")
+                      "Inscrições criadas por dia da semana e hora do dia.", tabela=False)
 
     def usuarios_ativos(self) -> dict:
         logs = [l for l in self.b.logs_login if self.ano is None or l["dia"].year == self.ano]
@@ -528,9 +515,32 @@ class Estatisticas:
                 cont[(min(max(i["idade"], 10), 25), i["sexo"])] += 1
         rot = [f"{a}" if 10 < a < 25 else ("≤10" if a == 10 else "25+") for a in faixas]
         return _secao("piramide", "Idade e sexo dos jovens inscritos", "piramide",
-                      {"faixas": rot, "esquerda": {"nome": "Meninas", "valores": [cont[(a, "F")] for a in faixas]},
-                       "direita": {"nome": "Meninos", "valores": [cont[(a, "M")] for a in faixas]}},
-                      "Idade na data da inscrição. Cada jovem é contado uma vez.")
+                      {"faixas": rot, "esquerda": {"nome": "Feminino", "valores": [cont[(a, "F")] for a in faixas]},
+                       "direita": {"nome": "Masculino", "valores": [cont[(a, "M")] for a in faixas]}},
+                      "Idade na data da inscrição. Cada jovem é contado uma vez.", tabela=False)
+
+    def diversidade(self) -> dict:
+        etnia = {}
+        for i in self.inscritos:  # cada jovem conta uma vez; vale qualquer declaração feita no recorte
+            if i["etnia"] != nz.NAO_DECLARADA or i["jovem"] not in etnia:
+                etnia[i["jovem"]] = i["etnia"]
+        cont = Counter(etnia.values())
+        nao_decl = cont.pop(nz.NAO_DECLARADA, 0)
+        itens = _suprimir(cont, settings.NEN_MINIMO_GRUPO, "Outras")
+        if itens and itens[-1][0] == "Outras" and itens[-1][1] < settings.NEN_MINIMO_GRUPO and len(itens) > 2:
+            # "Outras" com um grupo só e pequeno deixaria adivinhar qual é: soma o menor grupo visível
+            itens[-1][1] += itens.pop(-2)[1]
+        if nao_decl:
+            itens.append([nz.NAO_DECLARADA, nao_decl])
+        total = max(1, len(etnia))
+        return _secao("diversidade", "Diversidade no NEAM", "barras",
+                      {"categorias": [n for n, _ in itens], "formato": "porcentagem",
+                       "series": [{"nome": "Jovens inscritos", "valores": [round(100 * v / total, 1) for _, v in itens]}]},
+                      "Cor, raça ou etnia declarada no cadastro dos jovens inscritos (% do total). "
+                      "Cada jovem é contado uma vez.",
+                      "Categorias do IBGE." + (f" Grupos com menos de {settings.NEN_MINIMO_GRUPO} jovens aparecem "
+                                               "somados em \"Outras\"." if any(n == "Outras" for n, _ in itens) else ""),
+                      tabela=False)
 
     def profissoes(self) -> dict:
         resp = {}
@@ -539,9 +549,9 @@ class Estatisticas:
                 resp[i["resp"]] = i["profissao"]
         itens = _suprimir(Counter(resp.values()), settings.NEN_MINIMO_GRUPO, "Outras")
         itens = [x for x in itens if x[0] != "Outras"] + [x for x in itens if x[0] == "Outras"]
-        return _secao("profissoes", "Ocupação declarada pelos responsáveis", "barras",
+        return _secao("profissoes", "Ocupação declarada", "barras",
                       {"categorias": [n for n, _ in itens], "series": [{"nome": "Responsáveis", "valores": [v for _, v in itens]}]},
-                      "Agrupada por semelhança. Muitas contas foram criadas pelo próprio jovem, por isso 'Estudante' aparece no topo.")
+                      "Agrupada por semelhança. Muitas contas foram criadas pelo responsável do jovem candidato.", tabela=False)
 
     def _contagem_bairros(self) -> Counter:
         por_pessoa = {}
@@ -610,12 +620,12 @@ class Estatisticas:
         itens = Counter(c["nome"] for c in cs).most_common(top)
         return _secao("atividades", "Atividades mais frequentadas", "barras",
                       {"categorias": [n for n, _ in itens], "series": [{"nome": "Participações", "valores": [v for _, v in itens]}]},
-                      "Inscrições de alunos e aprendizes nas atividades do NEAM.")
+                      "Inscrições de alunos e aprendizes nas atividades do NEAM.", tabela=False)
 
     def eventos(self) -> dict:
         evs = [e for e in self.b.eventos if e["n"] and (self.ano is None or e["data"].year == self.ano)]
         return _secao("eventos", "Participação em eventos e passeios", "barras",
-                      {"categorias": [f"{re.sub(r'[\"\'`]', '', e['nome']).strip()[:48]} ({e['data']:%m/%Y})" for e in evs],
+                      {"categorias": [f"{_ASPAS.sub('', e['nome']).strip()[:48]} ({e['data']:%m/%Y})" for e in evs],
                        "series": [{"nome": "Participantes", "valores": [e["n"] for e in evs]}]},
                       "Eventos com participação registrada no sistema.")
 
@@ -731,14 +741,15 @@ class Estatisticas:
     # ------------------------------------------------------------------ conjuntos de seções
     def publico(self) -> list[dict]:
         return [self.numeros(True), self.inscritos_por_edicao(), self.candidatos_por_vaga(), self.cursos_oferecidos(),
-                self.ranking_cursos(), self.piramide(), self.mapa_bairros(True), self.instituicoes(),
+                self.ranking_cursos(), self.funil(), self.piramide(), self.diversidade(),
+                self.mapa_bairros(True), self.instituicoes(),
                 self.linha_do_tempo(), self.conversao(), self.jornada()]
 
     def equipe(self) -> list[dict]:
         return [self.numeros(False), self.funil(), self.procura_por_curso(), self.candidatos_vaga_curso(),
-                self.ocupacao(), self.coprocura(), self.primeira_opcao(), self.inscricoes_por_dia(),
+                self.ocupacao(), self.coprocura(), self.primeira_opcao(),
                 self.horario_inscricoes(), self.vagas_reservadas(), self.profissoes(), self.mapa_bairros(False),
                 self.cursos_por_local(), self.evolucao_neam(), self.conversao(), self.jornada(),
                 self.atividades(), self.eventos(), self.usuarios_ativos(),
                 self.inscritos_por_edicao(), self.candidatos_por_vaga(), self.cursos_oferecidos(), self.ranking_cursos(),
-                self.piramide(), self.instituicoes(), self.linha_do_tempo()]
+                self.piramide(), self.diversidade(), self.instituicoes(), self.linha_do_tempo()]
